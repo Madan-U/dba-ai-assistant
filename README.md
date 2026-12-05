@@ -34,7 +34,7 @@ A user types something like _"Show me all production servers with AlwaysOn enabl
 - **Modern Dark UI** — Glassmorphism design, animated backgrounds, responsive layout
 - **Quick Prompts** — One-click buttons for the most common DBA queries
 - **Audit Logging** — Full trail of all user actions in the database
-- **Multi-Provider AI** — Works with Claude (Anthropic), OpenAI, or Azure OpenAI
+- **Claude AI** — Powered by Anthropic Claude with tool-calling orchestration
 - **Production-Ready** — Runs on Waitress WSGI, deployable as a Windows Service
 
 ---
@@ -46,7 +46,7 @@ A user types something like _"Show me all production servers with AlwaysOn enabl
 | **Backend** | Python 3.12, Flask 3.0, Waitress |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript |
 | **Database** | Microsoft SQL Server (pyodbc) |
-| **AI Provider** | Claude (Anthropic) / OpenAI / Azure OpenAI |
+| **AI Provider** | Claude (Anthropic) |
 | **Auth** | JWT (PyJWT), bcrypt |
 | **Deployment** | Windows Server, NSSM (Windows Service) |
 
@@ -70,7 +70,7 @@ kotak-dba-ai-assistant/
 │   │   └── chat.py               # POST /api/chat/message, GET /history
 │   │
 │   ├── services/
-│   │   ├── ai_service.py         # Claude / OpenAI tool-calling orchestration
+│   │   ├── ai_service.py         # Claude tool-calling orchestration
 │   │   └── database_service.py   # pyodbc connection management
 │   │
 │   ├── tools/
@@ -278,9 +278,8 @@ Open **http://localhost:5000**
 | `ASSISTANT_DB_SERVER` | ✅ | Assistant DB SQL Server hostname |
 | `ASSISTANT_DB_USERNAME` | ✅ | DB login username |
 | `ASSISTANT_DB_PASSWORD` | ✅ | DB login password |
-| `AI_PROVIDER` | ✅ | `claude` / `openai` / `azure_openai` |
-| `CLAUDE_API_KEY` | If Claude | Anthropic API key |
-| `OPENAI_API_KEY` | If OpenAI | OpenAI API key |
+| `AI_PROVIDER` | ✅ | Always `claude` |
+| `CLAUDE_API_KEY` | ✅ | Anthropic API key (starts with `sk-ant-`) |
 | `MAX_TOOL_ITERATIONS` | ❌ | Max AI tool calls per query (default: 5) |
 | `QUERY_TIMEOUT_SECONDS` | ❌ | DB query timeout (default: 30) |
 | `LOG_LEVEL` | ❌ | `DEBUG` / `INFO` / `WARNING` (default: INFO) |

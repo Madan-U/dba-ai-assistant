@@ -1,11 +1,11 @@
 """
 Application Configuration Module
 Loads and validates all environment variables with proper error handling.
+Only Claude (Anthropic) is used as the AI provider.
 """
 
 import os
 import sys
-from typing import Optional
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
@@ -19,157 +19,123 @@ class ConfigurationError(Exception):
 
 class Config:
     """
-    Application configuration class.
-    Validates and provides access to all environment variables.
+    Application configuration — Claude AI only.
+    All values are loaded from the .env file.
     """
 
-    # ========================================
-    # Application Settings
-    # ========================================
-    APP_NAME = os.getenv('APP_NAME', 'DBA AI Assistant')
+    # ── Application ───────────────────────────────────────────
+    APP_NAME    = os.getenv('APP_NAME', 'DBA AI Assistant')
     APP_VERSION = os.getenv('APP_VERSION', '1.0.0')
-    FLASK_ENV = os.getenv('FLASK_ENV', 'production')
-    DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+    FLASK_ENV   = os.getenv('FLASK_ENV', 'production')
+    DEBUG       = os.getenv('DEBUG', 'False').lower() == 'true'
 
-    SECRET_KEY = os.getenv('SECRET_KEY')
-    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
-    JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv('JWT_ACCESS_TOKEN_EXPIRES', '3600'))
+    # ── Security ──────────────────────────────────────────────
+    SECRET_KEY                = os.getenv('SECRET_KEY')
+    JWT_SECRET_KEY            = os.getenv('JWT_SECRET_KEY')
+    JWT_ACCESS_TOKEN_EXPIRES  = int(os.getenv('JWT_ACCESS_TOKEN_EXPIRES', '3600'))
 
+    # ── Server ────────────────────────────────────────────────
     HOST = os.getenv('HOST', '0.0.0.0')
     PORT = int(os.getenv('PORT', '5000'))
 
-    # ========================================
-    # Database Configuration: Inventory
-    # ========================================
-    INVENTORY_DB_SERVER = os.getenv('INVENTORY_DB_SERVER')
-    INVENTORY_DB_NAME = os.getenv('INVENTORY_DB_NAME', 'DBA_Inventory')
+    # ── Inventory Database (Read-Only) ────────────────────────
+    INVENTORY_DB_SERVER   = os.getenv('INVENTORY_DB_SERVER')
+    INVENTORY_DB_NAME     = os.getenv('INVENTORY_DB_NAME', 'DBA_Inventory')
     INVENTORY_DB_USERNAME = os.getenv('INVENTORY_DB_USERNAME')
     INVENTORY_DB_PASSWORD = os.getenv('INVENTORY_DB_PASSWORD')
-    INVENTORY_DB_DRIVER = os.getenv('INVENTORY_DB_DRIVER', 'ODBC Driver 17 for SQL Server')
+    INVENTORY_DB_DRIVER   = os.getenv('INVENTORY_DB_DRIVER', 'ODBC Driver 17 for SQL Server')
 
-    # ========================================
-    # Database Configuration: Assistant
-    # ========================================
-    ASSISTANT_DB_SERVER = os.getenv('ASSISTANT_DB_SERVER')
-    ASSISTANT_DB_NAME = os.getenv('ASSISTANT_DB_NAME', 'AI_AssistanceDB')
+    # ── Assistant Database (Read + Write) ─────────────────────
+    ASSISTANT_DB_SERVER   = os.getenv('ASSISTANT_DB_SERVER')
+    ASSISTANT_DB_NAME     = os.getenv('ASSISTANT_DB_NAME', 'AI_AssistanceDB')
     ASSISTANT_DB_USERNAME = os.getenv('ASSISTANT_DB_USERNAME')
     ASSISTANT_DB_PASSWORD = os.getenv('ASSISTANT_DB_PASSWORD')
-    ASSISTANT_DB_DRIVER = os.getenv('ASSISTANT_DB_DRIVER', 'ODBC Driver 17 for SQL Server')
+    ASSISTANT_DB_DRIVER   = os.getenv('ASSISTANT_DB_DRIVER', 'ODBC Driver 17 for SQL Server')
 
-    # ========================================
-    # AI Service Configuration
-    # ========================================
-    AI_PROVIDER = os.getenv('AI_PROVIDER', 'claude').lower()
-
-    # Claude (Anthropic)
-    CLAUDE_API_KEY = os.getenv('CLAUDE_API_KEY')
-    CLAUDE_MODEL = os.getenv('CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
+    # ── Claude AI (Anthropic) ─────────────────────────────────
+    AI_PROVIDER      = 'claude'   # Fixed — we only use Claude
+    CLAUDE_API_KEY   = os.getenv('CLAUDE_API_KEY')
+    CLAUDE_MODEL     = os.getenv('CLAUDE_MODEL', 'claude-sonnet-4-5-20250929')
     CLAUDE_MAX_TOKENS = int(os.getenv('CLAUDE_MAX_TOKENS', '4096'))
 
-    # OpenAI
-    OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
-    OPENAI_MODEL = os.getenv('OPENAI_MODEL', 'gpt-4-turbo-preview')
-    OPENAI_MAX_TOKENS = int(os.getenv('OPENAI_MAX_TOKENS', '4096'))
-
-    # Azure OpenAI
-    AZURE_OPENAI_API_KEY = os.getenv('AZURE_OPENAI_API_KEY')
-    AZURE_OPENAI_ENDPOINT = os.getenv('AZURE_OPENAI_ENDPOINT')
-    AZURE_OPENAI_DEPLOYMENT = os.getenv('AZURE_OPENAI_DEPLOYMENT')
-    AZURE_OPENAI_API_VERSION = os.getenv('AZURE_OPENAI_API_VERSION', '2024-02-15-preview')
-
-    # ========================================
-    # Tool Execution Settings
-    # ========================================
-    MAX_TOOL_ITERATIONS = int(os.getenv('MAX_TOOL_ITERATIONS', '5'))
+    # ── Safety & Performance Limits ───────────────────────────
+    MAX_TOOL_ITERATIONS  = int(os.getenv('MAX_TOOL_ITERATIONS', '5'))
     QUERY_TIMEOUT_SECONDS = int(os.getenv('QUERY_TIMEOUT_SECONDS', '30'))
     MAX_RESULTS_PER_QUERY = int(os.getenv('MAX_RESULTS_PER_QUERY', '1000'))
-    ENABLE_QUERY_LOGGING = os.getenv('ENABLE_QUERY_LOGGING', 'True').lower() == 'true'
+    ENABLE_QUERY_LOGGING  = os.getenv('ENABLE_QUERY_LOGGING', 'True').lower() == 'true'
 
-    # ========================================
-    # Logging Configuration
-    # ========================================
-    LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
-    LOG_FILE = os.getenv('LOG_FILE', 'logs/app.log')
-    LOG_MAX_BYTES = int(os.getenv('LOG_MAX_BYTES', '10485760'))  # 10MB
+    # ── Logging ───────────────────────────────────────────────
+    LOG_LEVEL        = os.getenv('LOG_LEVEL', 'INFO')
+    LOG_FILE         = os.getenv('LOG_FILE', 'logs/app.log')
+    LOG_MAX_BYTES    = int(os.getenv('LOG_MAX_BYTES', '10485760'))
     LOG_BACKUP_COUNT = int(os.getenv('LOG_BACKUP_COUNT', '5'))
 
-    # ========================================
-    # Default Admin User
-    # ========================================
+    # ── Default Admin User ────────────────────────────────────
     DEFAULT_ADMIN_USERNAME = os.getenv('DEFAULT_ADMIN_USERNAME', 'admin')
     DEFAULT_ADMIN_PASSWORD = os.getenv('DEFAULT_ADMIN_PASSWORD')
-    DEFAULT_ADMIN_EMAIL = os.getenv('DEFAULT_ADMIN_EMAIL', 'admin@company.com')
+    DEFAULT_ADMIN_EMAIL    = os.getenv('DEFAULT_ADMIN_EMAIL', 'dba-team@kotak.com')
 
+    # ─────────────────────────────────────────────────────────
     @classmethod
     def validate(cls) -> None:
         """
-        Validate all required configuration values.
-        Raises ConfigurationError if any required value is missing.
+        Validate all required configuration values on startup.
+        Raises ConfigurationError with a clear list of what is missing.
         """
         errors = []
 
-        # Validate security keys
+        # Security keys
         if not cls.SECRET_KEY:
-            errors.append("SECRET_KEY is required in .env file")
+            errors.append("SECRET_KEY is missing — generate with: python -c \"import secrets; print(secrets.token_hex(32))\"")
         elif len(cls.SECRET_KEY) < 32:
             errors.append("SECRET_KEY must be at least 32 characters long")
 
         if not cls.JWT_SECRET_KEY:
-            errors.append("JWT_SECRET_KEY is required in .env file")
+            errors.append("JWT_SECRET_KEY is missing — generate with: python -c \"import secrets; print(secrets.token_hex(32))\"")
         elif len(cls.JWT_SECRET_KEY) < 32:
             errors.append("JWT_SECRET_KEY must be at least 32 characters long")
 
-        # Validate Inventory Database
+        # Inventory database
         if not cls.INVENTORY_DB_SERVER:
-            errors.append("INVENTORY_DB_SERVER is required in .env file")
+            errors.append("INVENTORY_DB_SERVER is missing")
         if not cls.INVENTORY_DB_USERNAME:
-            errors.append("INVENTORY_DB_USERNAME is required in .env file")
+            errors.append("INVENTORY_DB_USERNAME is missing")
         if not cls.INVENTORY_DB_PASSWORD:
-            errors.append("INVENTORY_DB_PASSWORD is required in .env file")
+            errors.append("INVENTORY_DB_PASSWORD is missing")
 
-        # Validate Assistant Database
+        # Assistant database
         if not cls.ASSISTANT_DB_SERVER:
-            errors.append("ASSISTANT_DB_SERVER is required in .env file")
+            errors.append("ASSISTANT_DB_SERVER is missing")
         if not cls.ASSISTANT_DB_USERNAME:
-            errors.append("ASSISTANT_DB_USERNAME is required in .env file")
+            errors.append("ASSISTANT_DB_USERNAME is missing")
         if not cls.ASSISTANT_DB_PASSWORD:
-            errors.append("ASSISTANT_DB_PASSWORD is required in .env file")
+            errors.append("ASSISTANT_DB_PASSWORD is missing")
 
-        # Validate AI Provider
-        if cls.AI_PROVIDER not in ['claude', 'openai', 'azure_openai']:
-            errors.append(f"Invalid AI_PROVIDER: {cls.AI_PROVIDER}. Must be: claude, openai, or azure_openai")
+        # Claude API key
+        if not cls.CLAUDE_API_KEY:
+            errors.append("CLAUDE_API_KEY is missing — get it from https://console.anthropic.com")
+        elif not cls.CLAUDE_API_KEY.startswith('sk-ant-'):
+            errors.append("CLAUDE_API_KEY looks invalid — it should start with 'sk-ant-'")
 
-        # Validate AI credentials based on provider
-        if cls.AI_PROVIDER == 'claude':
-            if not cls.CLAUDE_API_KEY:
-                errors.append("CLAUDE_API_KEY is required when AI_PROVIDER=claude")
-        elif cls.AI_PROVIDER == 'openai':
-            if not cls.OPENAI_API_KEY:
-                errors.append("OPENAI_API_KEY is required when AI_PROVIDER=openai")
-        elif cls.AI_PROVIDER == 'azure_openai':
-            if not cls.AZURE_OPENAI_API_KEY:
-                errors.append("AZURE_OPENAI_API_KEY is required when AI_PROVIDER=azure_openai")
-            if not cls.AZURE_OPENAI_ENDPOINT:
-                errors.append("AZURE_OPENAI_ENDPOINT is required when AI_PROVIDER=azure_openai")
-            if not cls.AZURE_OPENAI_DEPLOYMENT:
-                errors.append("AZURE_OPENAI_DEPLOYMENT is required when AI_PROVIDER=azure_openai")
-
-        # Validate default admin credentials
+        # Default admin
         if not cls.DEFAULT_ADMIN_PASSWORD:
-            errors.append("DEFAULT_ADMIN_PASSWORD is required in .env file")
+            errors.append("DEFAULT_ADMIN_PASSWORD is missing")
 
-        # If there are any errors, raise exception
         if errors:
-            error_message = "\n".join([f"  - {error}" for error in errors])
+            error_lines = "\n".join([f"  ✗  {e}" for e in errors])
             raise ConfigurationError(
-                f"\n\nConfiguration Errors:\n{error_message}\n\n"
-                f"Please check your .env file and ensure all required values are set.\n"
-                f"See .env.example for reference.\n"
+                f"\n\n{'='*60}\n"
+                f"  CONFIGURATION ERRORS — please fix your .env file\n"
+                f"{'='*60}\n"
+                f"{error_lines}\n"
+                f"{'='*60}\n"
+                f"  Reference: .env.example\n"
+                f"{'='*60}\n"
             )
 
     @classmethod
     def get_inventory_connection_string(cls) -> str:
-        """Build and return Inventory database connection string"""
+        """Build MSSQL connection string for Inventory database"""
         return (
             f"DRIVER={{{cls.INVENTORY_DB_DRIVER}}};"
             f"SERVER={cls.INVENTORY_DB_SERVER};"
@@ -181,7 +147,7 @@ class Config:
 
     @classmethod
     def get_assistant_connection_string(cls) -> str:
-        """Build and return Assistant database connection string"""
+        """Build MSSQL connection string for Assistant database"""
         return (
             f"DRIVER={{{cls.ASSISTANT_DB_DRIVER}}};"
             f"SERVER={cls.ASSISTANT_DB_SERVER};"
@@ -193,29 +159,26 @@ class Config:
 
     @classmethod
     def print_summary(cls) -> None:
-        """Print configuration summary (without sensitive data)"""
+        """Print startup config summary (no sensitive values shown)"""
         print("\n" + "="*60)
-        print(f"  {cls.APP_NAME} v{cls.APP_VERSION}")
+        print(f"  {cls.APP_NAME}  v{cls.APP_VERSION}")
         print("="*60)
-        print(f"Environment:         {cls.FLASK_ENV}")
-        print(f"Debug Mode:          {cls.DEBUG}")
-        print(f"Host:                {cls.HOST}:{cls.PORT}")
-        print(f"AI Provider:         {cls.AI_PROVIDER.upper()}")
-        print(f"Inventory DB:        {cls.INVENTORY_DB_SERVER}/{cls.INVENTORY_DB_NAME}")
-        print(f"Assistant DB:        {cls.ASSISTANT_DB_SERVER}/{cls.ASSISTANT_DB_NAME}")
-        print(f"Log Level:           {cls.LOG_LEVEL}")
-        print(f"Max Tool Iterations: {cls.MAX_TOOL_ITERATIONS}")
-        print(f"Query Timeout:       {cls.QUERY_TIMEOUT_SECONDS}s")
+        print(f"  Environment  : {cls.FLASK_ENV}")
+        print(f"  Debug Mode   : {cls.DEBUG}")
+        print(f"  Server       : {cls.HOST}:{cls.PORT}")
+        print(f"  AI Provider  : Claude (Anthropic)")
+        print(f"  Claude Model : {cls.CLAUDE_MODEL}")
+        print(f"  Inventory DB : {cls.INVENTORY_DB_SERVER} / {cls.INVENTORY_DB_NAME}")
+        print(f"  Assistant DB : {cls.ASSISTANT_DB_SERVER} / {cls.ASSISTANT_DB_NAME}")
+        print(f"  Log Level    : {cls.LOG_LEVEL}")
+        print(f"  Tool Limit   : {cls.MAX_TOOL_ITERATIONS} iterations")
+        print(f"  Query Timeout: {cls.QUERY_TIMEOUT_SECONDS}s")
         print("="*60 + "\n")
 
 
-# Validate configuration on import
+# ── Validate on import ────────────────────────────────────────
 try:
     Config.validate()
 except ConfigurationError as e:
-    print(f"\n{'='*60}")
-    print("CONFIGURATION ERROR")
-    print('='*60)
     print(str(e))
-    print('='*60 + "\n")
     sys.exit(1)
