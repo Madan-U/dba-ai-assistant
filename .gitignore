@@ -1,0 +1,78 @@
+# ============================================================
+# DBA AI Assistant - Git Ignore File
+# ============================================================
+
+# Environment Variables (NEVER COMMIT!)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs (keep folder, ignore log files)
+logs/*
+!logs/.gitkeep
+*.log
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.backup
+
+# OS Files
+Thumbs.db
+desktop.ini
+
+# Application specific
+*.pyc
+__pycache__
+
+# Secrets and credentials
+*secret*
+*credential*
+*password*
+api_keys.txt
