@@ -113,9 +113,7 @@ class Config:
 
         # Claude API key
         if not cls.CLAUDE_API_KEY:
-            errors.append("CLAUDE_API_KEY is missing — get it from https://console.anthropic.com")
-        elif not cls.CLAUDE_API_KEY.startswith('sk-ant-'):
-            errors.append("CLAUDE_API_KEY looks invalid — it should start with 'sk-ant-'")
+            errors.append("CLAUDE_API_KEY is missing — set it in your .env file")
 
         # Default admin
         if not cls.DEFAULT_ADMIN_PASSWORD:
