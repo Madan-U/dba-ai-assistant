@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBA AI Assistant — Enterprise Architecture</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f8fafc;color:#1e293b;line-height:1.6;overflow-x:hidden;}
+
+  .cover{background:linear-gradient(135deg,#0f172a 0%,#0c1a2e 50%,#0f172a 100%);color:#fff;padding:70px 40px;text-align:center;position:relative;overflow:hidden;}
+  .cover::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(16,185,129,.1) 0%,transparent 55%),radial-gradient(ellipse at 80% 50%,rgba(59,130,246,.08) 0%,transparent 55%);}
+  .cover-badge{display:inline-block;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;padding:5px 16px;border-radius:20px;font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;position:relative;}
+  .cover h1{font-size:2.4rem;font-weight:800;letter-spacing:-1px;margin-bottom:10px;position:relative;}
+  .cover h1 span{color:#34d399;}
+  .cover-sub{font-size:.95rem;color:#94a3b8;max-width:560px;margin:0 auto 28px;position:relative;}
+  .cover-meta{display:flex;justify-content:center;gap:36px;flex-wrap:wrap;position:relative;}
+  .cover-meta-item .label{font-size:.62rem;text-transform:uppercase;letter-spacing:1px;color:#64748b;}
+  .cover-meta-item .value{font-size:.82rem;font-weight:600;color:#e2e8f0;margin-top:2px;}
+
+  .container{max-width:1020px;margin:0 auto;padding:48px 24px;}
+
+  .section{margin-bottom:52px;}
+  .section-header{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:12px;border-bottom:2px solid #e2e8f0;}
+  .section-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+  .section-title{font-size:1.2rem;font-weight:700;color:#0f172a;}
+  .section-desc{font-size:.8rem;color:#64748b;margin-top:2px;}
+
+  .diagram-box{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;overflow-x:auto;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+
+  table{width:100%;border-collapse:collapse;}
+  th{background:#f1f5f9;padding:10px 14px;text-align:left;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b;border-bottom:2px solid #e2e8f0;}
+  td{padding:10px 14px;font-size:.8rem;color:#475569;border-bottom:1px solid #f1f5f9;vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#f8fafc;}
+
+  .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.65rem;font-weight:700;}
+  .pill-red{background:#fee2e2;color:#dc2626;}
+  .pill-green{background:#dcfce7;color:#16a34a;}
+  .pill-amber{background:#fef3c7;color:#d97706;}
+  .pill-blue{background:#dbeafe;color:#2563eb;}
+  .pill-purple{background:#ede9fe;color:#7c3aed;}
+  .pill-gray{background:#f1f5f9;color:#475569;}
+
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:600px){.compare-grid{grid-template-columns:1fr;}}
+
+  .footer{text-align:center;padding:28px;color:#94a3b8;font-size:.72rem;border-top:1px solid #e2e8f0;margin-top:32px;}
+
+  code{background:#f1f5f9;padding:1px 6px;border-radius:4px;font-size:.8em;color:#0f172a;font-family:monospace;}
+
+  .highlight-box{border-radius:10px;padding:16px 20px;margin-bottom:20px;}
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-badge">Enterprise Architecture</div>
+  <h1>DBA AI <span>Assistant</span></h1>
+  <p class="cover-sub">Production-grade Linux deployment — single app server, standard HTTPS domain, Nginx + Gunicorn stack</p>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><div class="label">URL</div><div class="value">companynameaiassistant.com</div></div>
+    <div class="cover-meta-item"><div class="label">OS</div><div class="value">Linux (RHEL / Ubuntu)</div></div>
+    <div class="cover-meta-item"><div class="label">Stack</div><div class="value">Nginx + Gunicorn + Flask</div></div>
+    <div class="cover-meta-item"><div class="label">Port Exposed</div><div class="value">443 only</div></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ══════════════════════════════════════
+       1. WHY THIS SETUP
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#dcfce7;">💡</div>
+      <div>
+        <div class="section-title">1 · Why This Setup — POC vs Enterprise</div>
+        <div class="section-desc">What changes and why it matters</div>
+      </div>
+    </div>
+
+    <div class="compare-grid">
+      <div style="background:#fff5f5;border:2px solid #fecaca;border-radius:12px;padding:20px;">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#dc2626;margin-bottom:14px;">POC — Current State</div>
+        <div style="font-size:.8rem;color:#475569;line-height:2;">
+          ❌ <code>http://10.6.2.100:5000</code> — not a real URL<br>
+          ❌ Waitress (Windows-only, single thread)<br>
+          ❌ Anyone who knows the IP can try to access<br>
+          ❌ No HTTPS — traffic not encrypted<br>
+          ❌ Not shareable with the team easily<br>
+          ❌ Crashes if developer closes laptop
+        </div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #bbf7d0;border-radius:12px;padding:20px;">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#16a34a;margin-bottom:14px;">Enterprise — Target State</div>
+        <div style="font-size:.8rem;color:#475569;line-height:2;">
+          ✅ <code>https://companynameaiassistant.com</code><br>
+          ✅ Gunicorn (Linux, multi-worker, production grade)<br>
+          ✅ Only port 443 open — everything else blocked<br>
+          ✅ HTTPS — all traffic encrypted with SSL cert<br>
+          ✅ Runs as a Linux service — always on, auto-restart<br>
+          ✅ Standard, professional, team-ready
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       2. FULL ARCHITECTURE DIAGRAM
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#dbeafe;">🏗️</div>
+      <div>
+        <div class="section-title">2 · Full Architecture Diagram</div>
+        <div class="section-desc">Every component, every port, how they connect</div>
+      </div>
+    </div>
+
+    <!-- ARCH HTML LAYOUT — fully responsive, no SVG overflow -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.06);">
+
+      <!-- ROW: Users + Arrow + App Server + Arrow Column + External Services -->
+      <div style="display:flex;align-items:stretch;gap:0;flex-wrap:wrap;">
+
+        <!-- LEFT: Users -->
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:140px;flex:0 0 140px;">
+          <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:16px 12px;text-align:center;width:100%;box-shadow:0 1px 3px rgba(0,0,0,.06);">
+            <div style="font-size:1.6rem;margin-bottom:6px;">👥</div>
+            <div style="font-size:.82rem;font-weight:700;color:#1d4ed8;margin-bottom:4px;">DBA Team Users</div>
+            <div style="font-size:.7rem;color:#3b82f6;margin-bottom:2px;">companynameaiassistant.com</div>
+            <div style="font-size:.68rem;color:#64748b;">Browser · Internal network</div>
+          </div>
+          <div style="font-size:.65rem;color:#64748b;margin-top:6px;text-align:center;">DNS → App Server IP</div>
+        </div>
+
+        <!-- ARROW user → nginx -->
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 10px;flex:0 0 80px;">
+          <div style="font-size:.68rem;font-weight:700;color:#1d4ed8;white-space:nowrap;">HTTPS :443</div>
+          <div style="display:flex;align-items:center;width:100%;">
+            <div style="flex:1;height:2px;background:#2563eb;"></div>
+            <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #2563eb;"></div>
+          </div>
+          <div style="font-size:.62rem;color:#94a3b8;">encrypted</div>
+        </div>
+
+        <!-- CENTER: App Server box -->
+        <div style="flex:1;min-width:260px;border:2px solid #c7d2fe;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08);">
+          <!-- Header -->
+          <div style="background:#6366f1;padding:10px 16px;text-align:center;">
+            <div style="font-size:.85rem;font-weight:800;color:#fff;letter-spacing:.3px;">APP SERVER</div>
+            <div style="font-size:.7rem;color:#c7d2fe;margin-top:2px;">Linux — RHEL / Ubuntu · Single server</div>
+          </div>
+
+          <div style="padding:12px;background:#fff;">
+
+            <!-- NGINX -->
+            <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:8px;padding:12px;margin-bottom:4px;">
+              <div style="font-size:.88rem;font-weight:700;color:#1d4ed8;margin-bottom:4px;">NGINX</div>
+              <div style="font-size:.72rem;color:#3b82f6;line-height:1.6;">
+                Reverse Proxy · Listens on <strong>:443</strong> · SSL Termination<br>
+                Holds SSL Certificate · Forwards to Gunicorn<br>
+                <span style="color:#64748b;">Only component exposed to outside world</span>
+              </div>
+            </div>
+
+            <!-- Arrow nginx → gunicorn -->
+            <div style="display:flex;flex-direction:column;align-items:center;padding:4px 0;">
+              <div style="width:2px;height:10px;background:#94a3b8;"></div>
+              <div style="font-size:.68rem;font-weight:700;color:#475569;background:#fff;padding:0 6px;">HTTP :8000 (internal only)</div>
+              <div style="width:2px;height:10px;background:#94a3b8;"></div>
+              <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #94a3b8;"></div>
+            </div>
+
+            <!-- GUNICORN -->
+            <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:12px;margin-bottom:4px;">
+              <div style="font-size:.88rem;font-weight:700;color:#15803d;margin-bottom:4px;">GUNICORN</div>
+              <div style="font-size:.72rem;color:#16a34a;line-height:1.6;">
+                WSGI Server · Port <strong>8000</strong> (internal) · Multi-worker<br>
+                <span style="font-family:monospace;background:#e7f7ee;padding:1px 5px;border-radius:3px;font-size:.68rem;">gunicorn -w 4 -b 127.0.0.1:8000 run:app</span><br>
+                <span style="color:#64748b;">Port 8000 NOT exposed outside server</span>
+              </div>
+            </div>
+
+            <!-- Arrow gunicorn → flask -->
+            <div style="display:flex;flex-direction:column;align-items:center;padding:4px 0;">
+              <div style="width:2px;height:10px;background:#94a3b8;"></div>
+              <div style="font-size:.65rem;color:#94a3b8;">calls Flask app</div>
+              <div style="width:2px;height:10px;background:#94a3b8;"></div>
+              <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #94a3b8;"></div>
+            </div>
+
+            <!-- FLASK -->
+            <div style="background:#fdf4ff;border:1.5px solid #f0abfc;border-radius:8px;padding:12px;margin-bottom:8px;">
+              <div style="font-size:.88rem;font-weight:700;color:#86198f;margin-bottom:4px;">FLASK APPLICATION</div>
+              <div style="font-size:.72rem;color:#a21caf;line-height:1.6;">
+                Your Python app · Routes · AI Service · Tools<br>
+                <span style="color:#64748b;">chat.py · ai_service.py · inventory_tools.py</span><br>
+                <span style="color:#64748b;">Same code as POC — only the server changes</span>
+              </div>
+            </div>
+
+            <!-- Systemd -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;font-size:.7rem;color:#64748b;text-align:center;">
+              🔧 Managed by <strong>systemd</strong> — auto-starts on boot, auto-restarts on crash
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT ARROWS + EXTERNAL SERVICES -->
+        <div style="display:flex;flex-direction:column;justify-content:space-around;padding:0 10px;flex:0 0 auto;gap:8px;">
+
+          <!-- Arrow → Vault -->
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="text-align:right;">
+              <div style="font-size:.65rem;font-weight:700;color:#c2410c;white-space:nowrap;">HTTPS :8200</div>
+              <div style="font-size:.6rem;color:#94a3b8;">startup only</div>
+            </div>
+            <div style="display:flex;align-items:center;">
+              <div style="width:24px;height:1.5px;background:#ea580c;border-top:1.5px dashed #ea580c;"></div>
+              <div style="width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:6px solid #ea580c;"></div>
+            </div>
+          </div>
+
+          <!-- Arrow → SQL -->
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="text-align:right;">
+              <div style="font-size:.65rem;font-weight:700;color:#15803d;white-space:nowrap;">TCP :1433</div>
+              <div style="font-size:.6rem;color:#94a3b8;">outbound</div>
+            </div>
+            <div style="display:flex;align-items:center;">
+              <div style="width:24px;height:2px;background:#16a34a;"></div>
+              <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid #16a34a;"></div>
+            </div>
+          </div>
+
+          <!-- Arrow → LLM -->
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="text-align:right;">
+              <div style="font-size:.65rem;font-weight:700;color:#86198f;white-space:nowrap;">HTTPS :443</div>
+              <div style="font-size:.6rem;color:#94a3b8;">outbound</div>
+            </div>
+            <div style="display:flex;align-items:center;">
+              <div style="width:24px;height:2px;background:#a21caf;"></div>
+              <div style="width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid #a21caf;"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- EXTERNAL SERVICES -->
+        <div style="display:flex;flex-direction:column;gap:8px;justify-content:space-around;flex:0 0 150px;min-width:140px;">
+
+          <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:8px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.05);">
+            <div style="font-size:1.3rem;">🔐</div>
+            <div style="font-size:.78rem;font-weight:700;color:#c2410c;margin:4px 0 2px;">SECRET VAULT</div>
+            <div style="font-size:.68rem;color:#ea580c;line-height:1.5;">DB creds · API key<br>JWT secrets</div>
+          </div>
+
+          <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.05);">
+            <div style="font-size:1.3rem;">🗄️</div>
+            <div style="font-size:.78rem;font-weight:700;color:#15803d;margin:4px 0 2px;">SQL SERVER</div>
+            <div style="font-size:.68rem;color:#16a34a;line-height:1.5;">DBA_Inventory<br>AI_AssistanceDB</div>
+          </div>
+
+          <div style="background:#fdf4ff;border:1.5px solid #f0abfc;border-radius:8px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.05);">
+            <div style="font-size:1.3rem;">🤖</div>
+            <div style="font-size:.78rem;font-weight:700;color:#86198f;margin:4px 0 2px;">LLM ENDPOINT</div>
+            <div style="font-size:.68rem;color:#a21caf;line-height:1.5;">Internal company<br>Claude API</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- FIREWALL RULES bar -->
+      <div style="margin-top:16px;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:10px 16px;text-align:center;">
+        <span style="font-size:.78rem;font-weight:700;color:#a16207;">🔥 FIREWALL RULES &nbsp;—&nbsp;</span>
+        <span style="font-size:.74rem;color:#ca8a04;">INBOUND: :443 from internal network only &nbsp;|&nbsp; OUTBOUND: :1433 → SQL Server &nbsp;·&nbsp; :443 → LLM &nbsp;·&nbsp; :8200 → Vault</span>
+      </div>
+
+      <!-- LEGEND -->
+      <div style="margin-top:12px;background:#f1f5f9;border-radius:8px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;">
+        <span style="font-size:.72rem;color:#64748b;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:50%;background:#2563eb;display:inline-block;"></span>User HTTPS :443</span>
+        <span style="font-size:.72rem;color:#64748b;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:50%;background:#16a34a;display:inline-block;"></span>DB connection :1433</span>
+        <span style="font-size:.72rem;color:#64748b;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:50%;background:#a21caf;display:inline-block;"></span>LLM API :443</span>
+        <span style="font-size:.72rem;color:#64748b;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:2px;border-top:2px dashed #ea580c;display:inline-block;width:14px;"></span>Vault startup :8200</span>
+        <span style="font-size:.72rem;color:#64748b;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>Internal only (not exposed)</span>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       3. EXECUTION FLOW
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#fef3c7;">⚡</div>
+      <div>
+        <div class="section-title">3 · Execution Flow — Step by Step</div>
+        <div class="section-desc">What happens from the moment a user types the URL to seeing the answer</div>
+      </div>
+    </div>
+
+    <!-- Flow diagram -->
+    <div class="diagram-box" style="margin-bottom:20px;">
+      <svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;">
+        <defs>
+          <marker id="fa" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#6366f1"/></marker>
+        </defs>
+        <rect x="5" y="5" width="870" height="410" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+
+        <!-- Steps row 1 -->
+        <rect x="20"  y="30" width="140" height="80" rx="8" fill="#eff6ff" stroke="#bfdbfe" filter="url(#sh)"/>
+        <text x="90"  y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">① USER</text>
+        <text x="90"  y="72" text-anchor="middle" font-size="9" fill="#3b82f6">Types URL in browser</text>
+        <text x="90"  y="87" text-anchor="middle" font-size="9" fill="#3b82f6">companynameai</text>
+        <text x="90"  y="100" text-anchor="middle" font-size="9" fill="#3b82f6">assistant.com</text>
+
+        <line x1="160" y1="70" x2="195" y2="70" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+        <text x="177" y="63" text-anchor="middle" font-size="8" fill="#94a3b8">DNS</text>
+
+        <rect x="195" y="30" width="140" height="80" rx="8" fill="#fff" stroke="#c7d2fe" filter="url(#sh)"/>
+        <text x="265" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#4338ca">② DNS</text>
+        <text x="265" y="72" text-anchor="middle" font-size="9" fill="#6366f1">companynameai</text>
+        <text x="265" y="87" text-anchor="middle" font-size="9" fill="#6366f1">assistant.com</text>
+        <text x="265" y="100" text-anchor="middle" font-size="9" fill="#6366f1">→ 10.x.x.x (server IP)</text>
+
+        <line x1="335" y1="70" x2="370" y2="70" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+        <text x="352" y="63" text-anchor="middle" font-size="8" fill="#94a3b8">:443</text>
+
+        <rect x="370" y="30" width="140" height="80" rx="8" fill="#eff6ff" stroke="#bfdbfe" filter="url(#sh)"/>
+        <text x="440" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">③ NGINX</text>
+        <text x="440" y="72" text-anchor="middle" font-size="9" fill="#3b82f6">Receives HTTPS :443</text>
+        <text x="440" y="87" text-anchor="middle" font-size="9" fill="#3b82f6">Terminates SSL</text>
+        <text x="440" y="100" text-anchor="middle" font-size="9" fill="#3b82f6">Checks SSL certificate</text>
+
+        <line x1="510" y1="70" x2="545" y2="70" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+        <text x="527" y="63" text-anchor="middle" font-size="8" fill="#94a3b8">:8000</text>
+
+        <rect x="545" y="30" width="140" height="80" rx="8" fill="#f0fdf4" stroke="#bbf7d0" filter="url(#sh)"/>
+        <text x="615" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">④ GUNICORN</text>
+        <text x="615" y="72" text-anchor="middle" font-size="9" fill="#16a34a">Receives on :8000</text>
+        <text x="615" y="87" text-anchor="middle" font-size="9" fill="#16a34a">Picks a free worker</text>
+        <text x="615" y="100" text-anchor="middle" font-size="9" fill="#16a34a">Calls Flask app</text>
+
+        <line x1="685" y1="70" x2="720" y2="70" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="720" y="30" width="140" height="80" rx="8" fill="#fdf4ff" stroke="#f0abfc" filter="url(#sh)"/>
+        <text x="790" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#86198f">⑤ FLASK</text>
+        <text x="790" y="72" text-anchor="middle" font-size="9" fill="#a21caf">Routes request</text>
+        <text x="790" y="87" text-anchor="middle" font-size="9" fill="#a21caf">JWT validated</text>
+        <text x="790" y="100" text-anchor="middle" font-size="9" fill="#a21caf">AI service called</text>
+
+        <!-- Row 2 -->
+        <line x1="790" y1="110" x2="790" y2="155" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="720" y="155" width="140" height="80" rx="8" fill="#fff7ed" stroke="#fed7aa" filter="url(#sh)"/>
+        <text x="790" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#c2410c">⑥ AI SERVICE</text>
+        <text x="790" y="195" text-anchor="middle" font-size="9" fill="#ea580c">Build payload</text>
+        <text x="790" y="210" text-anchor="middle" font-size="9" fill="#ea580c">Send to LLM :443</text>
+        <text x="790" y="225" text-anchor="middle" font-size="9" fill="#ea580c">Claude decides tool</text>
+
+        <line x1="720" y1="195" x2="685" y2="195" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="545" y="155" width="140" height="80" rx="8" fill="#fefce8" stroke="#fde68a" filter="url(#sh)"/>
+        <text x="615" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#a16207">⑦ TOOL RUNS</text>
+        <text x="615" y="195" text-anchor="middle" font-size="9" fill="#ca8a04">inventory_tools.py</text>
+        <text x="615" y="210" text-anchor="middle" font-size="9" fill="#ca8a04">SQL query to DB :1433</text>
+        <text x="615" y="225" text-anchor="middle" font-size="9" fill="#ca8a04">Returns rows to Claude</text>
+
+        <line x1="545" y1="195" x2="510" y2="195" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="370" y="155" width="140" height="80" rx="8" fill="#fdf4ff" stroke="#f0abfc" filter="url(#sh)"/>
+        <text x="440" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#86198f">⑧ CLAUDE</text>
+        <text x="440" y="195" text-anchor="middle" font-size="9" fill="#a21caf">Has real data now</text>
+        <text x="440" y="210" text-anchor="middle" font-size="9" fill="#a21caf">Writes formatted</text>
+        <text x="440" y="225" text-anchor="middle" font-size="9" fill="#a21caf">answer for user</text>
+
+        <line x1="370" y1="195" x2="335" y2="195" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="195" y="155" width="140" height="80" rx="8" fill="#f5f3ff" stroke="#ddd6fe" filter="url(#sh)"/>
+        <text x="265" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#6d28d9">⑨ FLASK</text>
+        <text x="265" y="195" text-anchor="middle" font-size="9" fill="#7c3aed">Save to DB</text>
+        <text x="265" y="210" text-anchor="middle" font-size="9" fill="#7c3aed">status = completed</text>
+        <text x="265" y="225" text-anchor="middle" font-size="9" fill="#7c3aed">Return JSON</text>
+
+        <line x1="195" y1="195" x2="160" y2="195" stroke="#6366f1" stroke-width="1.5" marker-end="url(#fa)"/>
+
+        <rect x="20" y="155" width="140" height="80" rx="8" fill="#eff6ff" stroke="#bfdbfe" filter="url(#sh)"/>
+        <text x="90" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">⑩ BROWSER</text>
+        <text x="90" y="195" text-anchor="middle" font-size="9" fill="#3b82f6">Nginx sends response</text>
+        <text x="90" y="210" text-anchor="middle" font-size="9" fill="#3b82f6">chat.js renders</text>
+        <text x="90" y="225" text-anchor="middle" font-size="9" fill="#3b82f6">answer in chat</text>
+
+        <!-- Path labels -->
+        <text x="440" y="265" text-anchor="middle" font-size="9" fill="#94a3b8">↑ Top row: Request goes right →     Bottom row: Response comes back left ↓</text>
+
+        <!-- Port summary bar -->
+        <rect x="20" y="285" width="840" height="110" rx="10" fill="#fff" stroke="#e2e8f0"/>
+        <text x="440" y="308" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Port Summary</text>
+
+        <rect x="40"  y="316" width="175" height="64" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="127" y="336" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4ed8">User → Nginx</text>
+        <text x="127" y="352" text-anchor="middle" font-size="18" font-weight="800" fill="#2563eb">:443</text>
+        <text x="127" y="370" text-anchor="middle" font-size="8.5" fill="#64748b">HTTPS · Encrypted · Public</text>
+
+        <rect x="232" y="316" width="175" height="64" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+        <text x="319" y="336" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">Nginx → Gunicorn</text>
+        <text x="319" y="352" text-anchor="middle" font-size="18" font-weight="800" fill="#16a34a">:8000</text>
+        <text x="319" y="370" text-anchor="middle" font-size="8.5" fill="#64748b">HTTP · Internal only · Not exposed</text>
+
+        <rect x="424" y="316" width="175" height="64" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+        <text x="511" y="336" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">Flask → SQL Server</text>
+        <text x="511" y="352" text-anchor="middle" font-size="18" font-weight="800" fill="#16a34a">:1433</text>
+        <text x="511" y="370" text-anchor="middle" font-size="8.5" fill="#64748b">TCP · Outbound · Firewall rule needed</text>
+
+        <rect x="616" y="316" width="175" height="64" rx="6" fill="#fdf4ff" stroke="#f0abfc"/>
+        <text x="703" y="336" text-anchor="middle" font-size="9" font-weight="700" fill="#86198f">Flask → LLM Endpoint</text>
+        <text x="703" y="352" text-anchor="middle" font-size="18" font-weight="800" fill="#a21caf">:443</text>
+        <text x="703" y="370" text-anchor="middle" font-size="8.5" fill="#64748b">HTTPS · Outbound · Firewall rule needed</text>
+      </svg>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       4. WHAT YOU NEED — SERVERS & SPECS
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#fce7f3;">🖥️</div>
+      <div>
+        <div class="section-title">4 · What You Need — Servers & Specifications</div>
+        <div class="section-desc">Infrastructure required to run this in production</div>
+      </div>
+    </div>
+
+    <table style="margin-bottom:20px;">
+      <thead>
+        <tr><th>Server</th><th>OS</th><th>Spec</th><th>Purpose</th><th>New?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>App Server</strong><br><small>companynameaiassistant-app01</small></td>
+          <td>RHEL 8+ or Ubuntu 22.04 LTS</td>
+          <td>4 vCPU<br>8 GB RAM<br>50 GB Disk</td>
+          <td>Runs Nginx + Gunicorn + Flask application</td>
+          <td><span class="pill pill-red">New server needed</span></td>
+        </tr>
+        <tr>
+          <td><strong>SQL Server</strong><br><small>(Inventory Server)</small></td>
+          <td>Existing</td>
+          <td>Existing</td>
+          <td>DBA_Inventory (read only) + AI_AssistanceDB (read/write)</td>
+          <td><span class="pill pill-green">Already exists</span></td>
+        </tr>
+        <tr>
+          <td><strong>LLM Endpoint</strong><br><small>(Internal Claude)</small></td>
+          <td>Existing</td>
+          <td>Existing</td>
+          <td>Company internal Claude API — answers user questions</td>
+          <td><span class="pill pill-green">Already exists</span></td>
+        </tr>
+        <tr>
+          <td><strong>Secret Vault</strong></td>
+          <td>Existing</td>
+          <td>Existing</td>
+          <td>Store DB passwords, API keys, JWT secrets</td>
+          <td><span class="pill pill-amber">Onboarding needed</span></td>
+        </tr>
+        <tr>
+          <td><strong>DNS Record</strong></td>
+          <td>—</td>
+          <td>—</td>
+          <td>companynameaiassistant.com → App Server IP</td>
+          <td><span class="pill pill-red">DNS entry needed</span></td>
+        </tr>
+        <tr>
+          <td><strong>SSL Certificate</strong></td>
+          <td>—</td>
+          <td>—</td>
+          <td>HTTPS for companynameaiassistant.com (internal CA or public)</td>
+          <td><span class="pill pill-red">Cert request needed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       5. NGINX vs GUNICORN — What They Do
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#dbeafe;">🔄</div>
+      <div>
+        <div class="section-title">5 · Nginx + Gunicorn — What Each One Does</div>
+        <div class="section-desc">Why you need both and how they work together</div>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#1d4ed8;margin-bottom:10px;">NGINX — The Front Door</div>
+        <ul style="font-size:.8rem;color:#475569;line-height:2;padding-left:16px;">
+          <li>Listens on port <strong>443</strong> — the only public-facing port</li>
+          <li>Holds the <strong>SSL certificate</strong> — handles HTTPS</li>
+          <li>Forwards requests internally to Gunicorn on <strong>:8000</strong></li>
+          <li>Serves static files (CSS, JS, images) directly — fast</li>
+          <li>Protects Gunicorn from direct internet exposure</li>
+        </ul>
+        <div style="margin-top:10px;background:#f8fafc;border-radius:6px;padding:10px;font-family:monospace;font-size:.72rem;color:#475569;">
+          proxy_pass http://127.0.0.1:8000;<br>
+          ssl_certificate /etc/ssl/dba-ai.crt;
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#15803d;margin-bottom:10px;">GUNICORN — The Engine</div>
+        <ul style="font-size:.8rem;color:#475569;line-height:2;padding-left:16px;">
+          <li>Listens on port <strong>8000</strong> — only Nginx can reach it</li>
+          <li>Runs <strong>4 workers</strong> — handles 4 requests at the same time</li>
+          <li>Each worker is a Python process running your Flask app</li>
+          <li>Much faster and more stable than Flask's built-in server</li>
+          <li>Linux native — this is why we move from Windows Waitress</li>
+        </ul>
+        <div style="margin-top:10px;background:#f8fafc;border-radius:6px;padding:10px;font-family:monospace;font-size:.72rem;color:#475569;">
+          gunicorn -w 4 -b 127.0.0.1:8000 run:app<br>
+          <span style="color:#94a3b8;"># -w 4 = 4 worker processes</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#6d28d9;margin-bottom:10px;">SYSTEMD — Keeps It Running</div>
+        <ul style="font-size:.8rem;color:#475569;line-height:2;padding-left:16px;">
+          <li>Registers app as a <strong>Linux service</strong></li>
+          <li>Starts automatically when server boots</li>
+          <li>Restarts automatically if app crashes</li>
+          <li>No manual intervention needed</li>
+          <li>Standard way to run services on Linux</li>
+        </ul>
+        <div style="margin-top:10px;background:#f8fafc;border-radius:6px;padding:10px;font-family:monospace;font-size:.72rem;color:#475569;">
+          systemctl enable dba-ai<br>
+          systemctl start dba-ai
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#c2410c;margin-bottom:10px;">POC vs ENTERPRISE — WHAT CHANGED</div>
+        <table style="font-size:.78rem;">
+          <tr><td style="color:#94a3b8;padding:4px 0;">Server OS</td><td style="padding:4px 8px;color:#dc2626;">Windows</td><td style="padding:4px 0;color:#16a34a;">Linux</td></tr>
+          <tr><td style="color:#94a3b8;padding:4px 0;">WSGI server</td><td style="padding:4px 8px;color:#dc2626;">Waitress</td><td style="padding:4px 0;color:#16a34a;">Gunicorn</td></tr>
+          <tr><td style="color:#94a3b8;padding:4px 0;">Reverse proxy</td><td style="padding:4px 8px;color:#dc2626;">None</td><td style="padding:4px 0;color:#16a34a;">Nginx</td></tr>
+          <tr><td style="color:#94a3b8;padding:4px 0;">URL</td><td style="padding:4px 8px;color:#dc2626;">IP:5000</td><td style="padding:4px 0;color:#16a34a;">domain.com</td></tr>
+          <tr><td style="color:#94a3b8;padding:4px 0;">HTTPS</td><td style="padding:4px 8px;color:#dc2626;">No</td><td style="padding:4px 0;color:#16a34a;">Yes</td></tr>
+          <tr><td style="color:#94a3b8;padding:4px 0;">Flask code</td><td style="padding:4px 8px;color:#16a34a;">Same</td><td style="padding:4px 0;color:#16a34a;">Same ✓</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       6. ACTION ITEMS
+  ══════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-icon" style="background:#dcfce7;">✅</div>
+      <div>
+        <div class="section-title">6 · Action Items to Go Live</div>
+        <div class="section-desc">Everything that needs to happen before production deployment</div>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>#</th><th>Action</th><th>Owner</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Provision Linux app server (RHEL/Ubuntu, 4 CPU, 8 GB RAM)</td><td>Infrastructure team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>2</td><td>Raise DNS record — companynameaiassistant.com → server IP</td><td>Network team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>3</td><td>Request SSL certificate for companynameaiassistant.com</td><td>Security / PKI team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>4</td><td>Firewall change request — allow :443 inbound to app server</td><td>Network / Firewall team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>5</td><td>Firewall change request — allow :1433 outbound to SQL Server</td><td>Network / Firewall team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>6</td><td>Firewall change request — allow :443 outbound to LLM endpoint</td><td>Network / Firewall team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>7</td><td>Provision dedicated Claude API key (team/org level)</td><td>DBA Lead / AI team</td><td><span class="pill pill-red">High</span></td></tr>
+        <tr><td>8</td><td>Store all secrets (DB pass, API key, JWT) in Vault</td><td>DBA Team / Security</td><td><span class="pill pill-amber">Medium</span></td></tr>
+        <tr><td>9</td><td>Install Nginx + Gunicorn + Python on app server</td><td>Developer / Infra</td><td><span class="pill pill-amber">Medium</span></td></tr>
+        <tr><td>10</td><td>Deploy Flask app, configure systemd service</td><td>Developer</td><td><span class="pill pill-amber">Medium</span></td></tr>
+        <tr><td>11</td><td>Test end-to-end: browser → domain → answer returned</td><td>DBA Team</td><td><span class="pill pill-blue">Low</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="footer">
+  DBA AI Assistant · Enterprise Architecture Plan · v1.0 · December 2026 · Internal Use Only
+</div>
+
+</body>
+</html>
