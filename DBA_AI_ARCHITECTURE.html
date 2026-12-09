@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBA AI Assistant — Architecture & Workflow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    padding: 40px 24px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 48px;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .section { margin-bottom: 56px; }
+
+  /* ── ARCHITECTURE DIAGRAM ── */
+  .arch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .arch-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .layer {
+    border-radius: 12px;
+    padding: 20px 24px;
+    min-width: 220px;
+    max-width: 340px;
+    flex: 1;
+  }
+
+  .layer-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+    opacity: 0.7;
+  }
+
+  .layer-name {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .layer-sub {
+    font-size: 0.75rem;
+    opacity: 0.6;
+    line-height: 1.4;
+  }
+
+  .layer-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  /* Layer colours */
+  .l-browser  { background: #1e293b; border: 1px solid #334155; }
+  .l-browser .layer-title { color: #60a5fa; }
+  .l-browser .tag { background: #1d4ed8; color: #bfdbfe; }
+
+  .l-flask    { background: #1a1f2e; border: 1px solid #2d3748; }
+  .l-flask .layer-title { color: #a78bfa; }
+  .l-flask .tag { background: #5b21b6; color: #ddd6fe; }
+
+  .l-ai       { background: #1a2520; border: 1px solid #2d4a3e; }
+  .l-ai .layer-title { color: #34d399; }
+  .l-ai .tag { background: #065f46; color: #a7f3d0; }
+
+  .l-llm      { background: #1f1a2e; border: 1px solid #3d2d5c; }
+  .l-llm .layer-title { color: #c084fc; }
+  .l-llm .tag { background: #6b21a8; color: #e9d5ff; }
+
+  .l-tools    { background: #1f1a14; border: 1px solid #4a3a1a; }
+  .l-tools .layer-title { color: #fbbf24; }
+  .l-tools .tag { background: #78350f; color: #fde68a; }
+
+  .l-db       { background: #1a1f1a; border: 1px solid #2d4a2d; }
+  .l-db .layer-title { color: #4ade80; }
+  .l-db .tag { background: #14532d; color: #bbf7d0; }
+
+  /* Arrows */
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 0;
+  }
+
+  .arrow-line {
+    width: 2px;
+    height: 20px;
+    background: linear-gradient(to bottom, #334155, #475569);
+  }
+
+  .arrow-head {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #475569;
+  }
+
+  .arrow-label {
+    font-size: 0.65rem;
+    color: #64748b;
+    margin: 2px 0;
+    white-space: nowrap;
+  }
+
+  .arrow-both {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    color: #475569;
+    font-size: 1rem;
+  }
+
+  /* ── FLOW STEPS ── */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .step {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 16px 18px;
+    position: relative;
+  }
+
+  .step-num {
+    position: absolute;
+    top: -12px;
+    left: 16px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border: 2px solid #0f1117;
+  }
+
+  .step-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    margin-top: 6px;
+    color: #e2e8f0;
+  }
+
+  .step-desc {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+
+  .step-code {
+    background: #0f1117;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.7rem;
+    color: #7dd3fc;
+    line-height: 1.5;
+    border: 1px solid #1e293b;
+  }
+
+  .s1 .step-num { background: #1d4ed8; color: #bfdbfe; }
+  .s2 .step-num { background: #5b21b6; color: #ddd6fe; }
+  .s3 .step-num { background: #065f46; color: #a7f3d0; }
+  .s4 .step-num { background: #6b21a8; color: #e9d5ff; }
+  .s5 .step-num { background: #78350f; color: #fde68a; }
+  .s6 .step-num { background: #14532d; color: #bbf7d0; }
+  .s7 .step-num { background: #7f1d1d; color: #fecaca; }
+  .s8 .step-num { background: #1e3a5f; color: #bae6fd; }
+
+  /* ── TOOL CALLING LOOP ── */
+  .loop-wrap {
+    display: flex;
+    justify-content: center;
+  }
+
+  .loop-box {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 720px;
+    width: 100%;
+    position: relative;
+  }
+
+  .loop-title {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 28px;
+  }
+
+  .loop-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .loop-node {
+    border-radius: 10px;
+    padding: 12px 16px;
+    text-align: center;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .loop-node .n-title { font-size: 0.8rem; font-weight: 700; margin-bottom: 2px; }
+  .loop-node .n-sub   { font-size: 0.65rem; opacity: 0.6; }
+
+  .n-claude  { background: #1f1a2e; border: 1px solid #3d2d5c; }
+  .n-claude .n-title  { color: #c084fc; }
+
+  .n-python  { background: #1f1a14; border: 1px solid #4a3a1a; }
+  .n-python .n-title  { color: #fbbf24; }
+
+  .n-db      { background: #1a1f1a; border: 1px solid #2d4a2d; }
+  .n-db .n-title      { color: #4ade80; }
+
+  .loop-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 60px;
+  }
+
+  .la-line {
+    height: 2px;
+    width: 100%;
+    background: #334155;
+    position: relative;
+  }
+
+  .la-line::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    width: 0;
+    height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 7px solid #334155;
+  }
+
+  .la-label {
+    font-size: 0.6rem;
+    color: #64748b;
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+
+  .loop-vert-arrow {
+    display: flex;
+    justify-content: center;
+    padding: 6px 0;
+  }
+
+  .loop-vert-arrow svg { opacity: 0.4; }
+
+  .loop-condition {
+    background: #0f1117;
+    border: 1px dashed #334155;
+    border-radius: 8px;
+    padding: 10px 16px;
+    text-align: center;
+    margin: 12px 0;
+  }
+
+  .loop-condition .c-title { font-size: 0.75rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px; }
+  .loop-condition .c-yes   { font-size: 0.7rem; color: #4ade80; margin-right: 16px; }
+  .loop-condition .c-no    { font-size: 0.7rem; color: #f87171; }
+
+  /* ── COMPONENTS TABLE ── */
+  .comp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .comp-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .comp-file {
+    font-family: 'Cascadia Code', monospace;
+    font-size: 0.75rem;
+    color: #7dd3fc;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .comp-desc {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+
+  .comp-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 10px;
+  }
+
+  .badge {
+    font-size: 0.62rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .b-read    { background: #1e3a5f; color: #93c5fd; }
+  .b-write   { background: #3b1f1f; color: #fca5a5; }
+  .b-auth    { background: #1f2d1f; color: #86efac; }
+  .b-ai      { background: #2d1f3d; color: #d8b4fe; }
+  .b-db      { background: #1f2d1a; color: #86efac; }
+  .b-config  { background: #2d2a1a; color: #fde68a; }
+
+  /* Divider */
+  hr { border: none; border-top: 1px solid #1e293b; margin: 48px 0; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 32px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #94a3b8;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+<h1>DBA AI Assistant</h1>
+<p class="subtitle">Architecture Diagram · Request Flow · Tool Calling Loop · Component Reference</p>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Browser / Frontend</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> Flask Backend</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> AI Service</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div> Company LLM</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Tool Execution</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Databases</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 1 — ARCHITECTURE DIAGRAM
+     ══════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">1 · System Architecture</div>
+
+  <div class="arch">
+
+    <!-- Browser -->
+    <div class="arch-row">
+      <div class="layer l-browser">
+        <div class="layer-title">Layer 1 · Frontend</div>
+        <div class="layer-name">Browser (HTML / CSS / JS)</div>
+        <div class="layer-sub">User interface. Sends HTTP requests. Renders responses.</div>
+        <div class="layer-tags">
+          <span class="tag">chat.html</span>
+          <span class="tag">chat.js</span>
+          <span class="tag">auth.js</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">POST /api/chat/message  +  JWT Token</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Flask -->
+    <div class="arch-row">
+      <div class="layer l-flask">
+        <div class="layer-title">Layer 2 · Web Server</div>
+        <div class="layer-name">Flask + Waitress (Python)</div>
+        <div class="layer-sub">Receives requests. Validates JWT. Saves to DB. Calls AI service.</div>
+        <div class="layer-tags">
+          <span class="tag">chat.py</span>
+          <span class="tag">auth.py</span>
+          <span class="tag">decorators.py</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">ai_service.chat(message, tools)</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- AI Service -->
+    <div class="arch-row">
+      <div class="layer l-ai">
+        <div class="layer-title">Layer 3 · AI Orchestration</div>
+        <div class="layer-name">AI Service (Python)</div>
+        <div class="layer-sub">Builds payload. Sends to LLM. Runs tool calling loop. Returns final response.</div>
+        <div class="layer-tags">
+          <span class="tag">ai_service.py</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">HTTPS · API Key · Internal Firewall</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- LLM -->
+    <div class="arch-row">
+      <div class="layer l-llm">
+        <div class="layer-title">Layer 4 · Language Model</div>
+        <div class="layer-name">Claude (Anthropic)</div>
+        <div class="layer-sub">Company internal endpoint. Understands question. Decides which tool to call. Formats final answer.</div>
+        <div class="layer-tags">
+          <span class="tag">ANTHROPIC_BASE_URL</span>
+          <span class="tag">CLAUDE_API_KEY</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">tool_call instruction returned to Python</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Tools -->
+    <div class="arch-row">
+      <div class="layer l-tools">
+        <div class="layer-title">Layer 5 · Tool Execution</div>
+        <div class="layer-name">Inventory Tools (Python)</div>
+        <div class="layer-sub">Python functions called by AI service. Each runs a parameterised SQL query and returns structured data.</div>
+        <div class="layer-tags">
+          <span class="tag">inventory_tools.py</span>
+          <span class="tag">database_service.py</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">SQL query via ODBC Driver 17</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Databases -->
+    <div class="arch-row" style="gap:20px;">
+      <div class="layer l-db" style="max-width:280px;">
+        <div class="layer-title">Database 1 · Read Only</div>
+        <div class="layer-name">DBA_Inventory</div>
+        <div class="layer-sub">MSSQL_InstanceDetails — all server inventory data</div>
+        <div class="layer-tags">
+          <span class="tag">SELECT only</span>
+        </div>
+      </div>
+      <div class="layer l-db" style="max-width:280px;">
+        <div class="layer-title">Database 2 · Read / Write</div>
+        <div class="layer-name">AI_AssistanceDB</div>
+        <div class="layer-sub">Users, Conversations, Audit logs</div>
+        <div class="layer-tags">
+          <span class="tag">SELECT</span>
+          <span class="tag">INSERT</span>
+          <span class="tag">UPDATE</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 2 — REQUEST FLOW
+     ══════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">2 · Request Flow — Step by Step</div>
+  <div class="flow-grid">
+
+    <div class="step s1">
+      <div class="step-num">1</div>
+      <div class="step-title">User Types Question</div>
+      <div class="step-desc">User types in the chat box and presses Enter or clicks Send.</div>
+      <div class="step-code">chat.js captures text<br>→ calls sendMessage()</div>
+    </div>
+
+    <div class="step s1">
+      <div class="step-num">2</div>
+      <div class="step-title">HTTP Request Sent</div>
+      <div class="step-desc">Browser sends authenticated POST request to Flask backend.</div>
+      <div class="step-code">POST /api/chat/message<br>Authorization: Bearer &lt;token&gt;<br>Body: { "message": "..." }</div>
+    </div>
+
+    <div class="step s2">
+      <div class="step-num">3</div>
+      <div class="step-title">Flask Validates & Saves</div>
+      <div class="step-desc">Flask checks JWT token, confirms identity, saves question to DB as status = pending.</div>
+      <div class="step-code">chat.py → @token_required<br>ConversationModel.save()</div>
+    </div>
+
+    <div class="step s3">
+      <div class="step-num">4</div>
+      <div class="step-title">AI Service Builds Payload</div>
+      <div class="step-desc">Packages system prompt + user message + all tool definitions into one request.</div>
+      <div class="step-code">ai_service.py<br>system + message + tools<br>→ sent to LLM endpoint</div>
+    </div>
+
+    <div class="step s4">
+      <div class="step-num">5</div>
+      <div class="step-title">Claude Reads & Decides</div>
+      <div class="step-desc">Claude reads the question and tool descriptions. Decides which tool to call with what parameters.</div>
+      <div class="step-code">Claude returns:<br>{ type: "tool_use",<br>  name: "list_mssql_servers",<br>  input: { env: "Production" } }</div>
+    </div>
+
+    <div class="step s5">
+      <div class="step-num">6</div>
+      <div class="step-title">Python Executes Tool</div>
+      <div class="step-desc">AI service calls the matching Python function. Function runs a SQL query against DBA_Inventory.</div>
+      <div class="step-code">InventoryTools<br>.list_mssql_servers(<br>  environment="Production"<br>)</div>
+    </div>
+
+    <div class="step s6">
+      <div class="step-num">7</div>
+      <div class="step-title">Result Back to Claude</div>
+      <div class="step-desc">SQL rows returned as JSON. Added to conversation and sent back to Claude for analysis.</div>
+      <div class="step-code">tool_result: [<br>  { Server_Name: "SQL01",<br>    Environment: "Production" }<br>]</div>
+    </div>
+
+    <div class="step s7">
+      <div class="step-num">8</div>
+      <div class="step-title">Claude Writes Answer</div>
+      <div class="step-desc">Claude now has real data. Formats a clean, readable response for the user.</div>
+      <div class="step-code">"Here are your Production<br>servers: SQL-PROD-01..."</div>
+    </div>
+
+    <div class="step s2">
+      <div class="step-num">9</div>
+      <div class="step-title">Flask Saves Response</div>
+      <div class="step-desc">Response saved to AI_AssistanceDB with status = completed, tokens used, and execution time.</div>
+      <div class="step-code">ConversationModel<br>.update_response()<br>status = "completed"</div>
+    </div>
+
+    <div class="step s1">
+      <div class="step-num">10</div>
+      <div class="step-title">Browser Displays Answer</div>
+      <div class="step-desc">Flask returns JSON to browser. chat.js renders the formatted AI response in the chat window.</div>
+      <div class="step-code">appendAIMsg(response)<br>tools_called shown as pills<br>execution_time_ms shown</div>
+    </div>
+
+  </div>
+</div>
+
+<hr>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 3 — TOOL CALLING LOOP
+     ══════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">3 · Tool Calling Loop</div>
+  <div class="loop-wrap">
+    <div class="loop-box">
+      <div class="loop-title">How Claude calls tools — up to 5 iterations per question</div>
+
+      <!-- Row 1: User → Claude -->
+      <div class="loop-row">
+        <div class="loop-node" style="background:#1e293b;border:1px solid #334155;flex:0 0 120px;">
+          <div class="n-title" style="color:#60a5fa;">User Message</div>
+          <div class="n-sub">question + tool definitions</div>
+        </div>
+        <div class="loop-arrow" style="flex:1;">
+          <div class="la-line"></div>
+          <div class="la-label">sent to LLM</div>
+        </div>
+        <div class="loop-node n-claude" style="flex:0 0 140px;">
+          <div class="n-title">Claude LLM</div>
+          <div class="n-sub">reads question<br>reads tool descriptions</div>
+        </div>
+      </div>
+
+      <!-- Decision -->
+      <div class="loop-condition">
+        <div class="c-title">Claude decides:</div>
+        <span class="c-yes">✓ Tool needed → returns tool_call</span>
+        <span class="c-no">✗ No tool needed → returns final answer</span>
+      </div>
+
+      <!-- Row 2: Claude → Python → DB -->
+      <div class="loop-row">
+        <div class="loop-node n-claude" style="flex:0 0 140px;">
+          <div class="n-title">Claude LLM</div>
+          <div class="n-sub">{ name: "list_mssql_servers",<br>input: { env: "Prod" } }</div>
+        </div>
+        <div class="loop-arrow" style="flex:1;">
+          <div class="la-line"></div>
+          <div class="la-label">tool_call</div>
+        </div>
+        <div class="loop-node n-python" style="flex:0 0 140px;">
+          <div class="n-title">Python Function</div>
+          <div class="n-sub">inventory_tools.py<br>runs SQL query</div>
+        </div>
+        <div class="loop-arrow" style="flex:1;">
+          <div class="la-line"></div>
+          <div class="la-label">SQL query</div>
+        </div>
+        <div class="loop-node n-db" style="flex:0 0 120px;">
+          <div class="n-title">DBA_Inventory</div>
+          <div class="n-sub">returns rows</div>
+        </div>
+      </div>
+
+      <!-- Row 3: Result back to Claude -->
+      <div class="loop-row" style="margin-top:8px;">
+        <div class="loop-node n-claude" style="flex:0 0 140px;">
+          <div class="n-title">Claude LLM</div>
+          <div class="n-sub">receives data<br>decides if more tools needed</div>
+        </div>
+        <div class="loop-arrow" style="flex:1; transform:scaleX(-1);">
+          <div class="la-line"></div>
+        </div>
+        <div class="loop-node n-python" style="flex:0 0 140px;">
+          <div class="n-title">AI Service</div>
+          <div class="n-sub">feeds result back<br>to conversation</div>
+        </div>
+        <div class="loop-arrow" style="flex:1; transform:scaleX(-1);">
+          <div class="la-line"></div>
+        </div>
+        <div class="loop-node n-db" style="flex:0 0 120px;">
+          <div class="n-title">Result rows</div>
+          <div class="n-sub">[ {...}, {...} ]</div>
+        </div>
+      </div>
+
+      <!-- Final answer -->
+      <div style="margin-top:16px; padding:14px 16px; background:#0f1117; border-radius:10px; border:1px solid #1e293b; text-align:center;">
+        <div style="font-size:0.7rem; color:#64748b; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px;">When Claude has enough data</div>
+        <div style="font-size:0.85rem; color:#4ade80; font-weight:700;">Final formatted answer returned to user</div>
+        <div style="font-size:0.7rem; color:#64748b; margin-top:4px;">Max 5 tool calls · set via MAX_TOOL_ITERATIONS in .env</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 4 — COMPONENTS
+     ══════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">4 · Key Files & Their Role</div>
+  <div class="comp-grid">
+
+    <div class="comp-card">
+      <div class="comp-file">📄 static/js/chat.js</div>
+      <div class="comp-desc">Runs in the browser. Captures user input, sends HTTP POST, renders AI response in chat window, shows typing indicator.</div>
+      <div class="comp-badges">
+        <span class="badge b-read">Frontend</span>
+        <span class="badge b-auth">JWT</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/routes/chat.py</div>
+      <div class="comp-desc">Flask route handler. Validates token, saves question to DB, calls ai_service, saves response, returns JSON.</div>
+      <div class="comp-badges">
+        <span class="badge b-auth">Auth</span>
+        <span class="badge b-write">DB Write</span>
+        <span class="badge b-ai">AI</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/services/ai_service.py</div>
+      <div class="comp-desc">Core orchestrator. Initialises Claude client, builds payload, sends to LLM, runs tool calling loop, returns final answer.</div>
+      <div class="comp-badges">
+        <span class="badge b-ai">Claude API</span>
+        <span class="badge b-ai">Tool Loop</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/tools/inventory_tools.py</div>
+      <div class="comp-desc">Two parts: (1) Python functions with SQL queries — the actual tool logic. (2) JSON tool definitions — plain English descriptions that tell Claude what each tool does.</div>
+      <div class="comp-badges">
+        <span class="badge b-read">SQL Read</span>
+        <span class="badge b-ai">Tool Defs</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/services/database_service.py</div>
+      <div class="comp-desc">Low-level DB layer. Opens ODBC connections to SQL Server, executes parameterised queries, returns results as Python dicts.</div>
+      <div class="comp-badges">
+        <span class="badge b-db">ODBC</span>
+        <span class="badge b-db">SQL Server</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/config.py</div>
+      <div class="comp-desc">Reads all settings from .env file. Validates required values on startup. All other modules import from here — no hardcoded values.</div>
+      <div class="comp-badges">
+        <span class="badge b-config">Config</span>
+        <span class="badge b-config">.env</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 app/routes/auth.py</div>
+      <div class="comp-desc">Handles login and logout. Validates username/password against AI_AssistanceDB. Issues JWT tokens for authenticated sessions.</div>
+      <div class="comp-badges">
+        <span class="badge b-auth">JWT</span>
+        <span class="badge b-write">DB Write</span>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-file">📄 run.py</div>
+      <div class="comp-desc">Entry point. Creates the Flask app and starts the Waitress WSGI server on the configured host and port.</div>
+      <div class="comp-badges">
+        <span class="badge b-config">Waitress</span>
+        <span class="badge b-config">WSGI</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 5 — TOOLS TABLE
+     ══════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">5 · Available Tools</div>
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="background:#1e293b;">
+        <th style="padding:10px 14px;text-align:left;font-size:0.75rem;color:#94a3b8;font-weight:700;border-bottom:1px solid #334155;">Tool Name</th>
+        <th style="padding:10px 14px;text-align:left;font-size:0.75rem;color:#94a3b8;font-weight:700;border-bottom:1px solid #334155;">What It Does</th>
+        <th style="padding:10px 14px;text-align:left;font-size:0.75rem;color:#94a3b8;font-weight:700;border-bottom:1px solid #334155;">Key Parameters</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">list_mssql_servers</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">Returns filtered list of servers</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">environment, priority, status, is_clustered, is_alwayson, location</td>
+      </tr>
+      <tr style="border-bottom:1px solid #1e293b;background:#0f1117;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">search_servers_by_name</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">Searches by server name or IP (partial match)</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">search_term</td>
+      </tr>
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">get_server_details</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">Full details of one specific server</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">server_name (exact)</td>
+      </tr>
+      <tr style="border-bottom:1px solid #1e293b;background:#0f1117;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">get_inventory_summary</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">Total counts — by environment, status, HA type</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">none required</td>
+      </tr>
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">get_servers_by_environment</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">All servers in one environment</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">environment</td>
+      </tr>
+      <tr style="background:#0f1117;">
+        <td style="padding:10px 14px;font-family:monospace;font-size:0.75rem;color:#fbbf24;">get_critical_servers</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#94a3b8;">All Critical priority servers</td>
+        <td style="padding:10px 14px;font-size:0.75rem;color:#64748b;">none required</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div style="text-align:center;margin-top:40px;color:#334155;font-size:0.72rem;">
+  DBA AI Assistant · Architecture Reference · v1.0 · December 2026
+</div>
+
+</body>
+</html>
